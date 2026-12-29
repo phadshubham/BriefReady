@@ -30,9 +30,11 @@ function App(){
   }catch{setNotice('Review failed. Check the local server and retry.')}
   finally{setBusy(false)}
  }
- async function copy(){
-  try{await navigator.clipboard.writeText(body);setNotice('Draft copied')}
-  catch{(document.getElementById('draft') as HTMLTextAreaElement).select();setNotice('Draft selected. Use your device’s Copy command.')}
+ async function copy(questionsOnly=false){
+  const value=questionsOnly ? body.match(/(?:^|\n)CLIENT QUESTIONS\n([\s\S]*?)\n\nORIGINAL REQUEST\n/)?.[1]?.trim() : body
+  if(!value){setNotice('No questions found. Select the edited section manually.');return}
+  try{await navigator.clipboard.writeText(value);setNotice(questionsOnly?'Questions copied':'Draft copied')}
+  catch{const field=document.getElementById('draft') as HTMLTextAreaElement;field.focus();const start=body.indexOf(value);field.setSelectionRange(start,start+value.length);setNotice('Text selected. Use your device’s Copy command.')}
  }
  return <><header><b><span>✓</span> BriefReady</b><small>Local workspace</small></header>
  <main><section className="intro"><small>01 / CLIENT INPUT</small><h1>From request to brief.</h1>
@@ -48,8 +50,9 @@ function App(){
  return <article key={g}><strong className={g}>{g} · {rows.length}</strong>
  {!rows.length&&<p>None identified</p>}
  {rows.map(i=><p key={i.id}>{i.quote?<><small>{i.category}{i.priority===0?' · Possible conflict':''}</small><br/>{i.claim!==i.quote&&<b>{i.claim} </b>}“{i.quote}”</>:i.claim}</p>)}</article>})}</section>
- <article><div><label htmlFor="draft">Editable brief</label><button onClick={copy}>Copy brief</button></div>
+ <article><div><label htmlFor="draft">Editable brief</label><button onClick={()=>copy()}>Copy brief</button></div>
  <textarea id="draft" value={body} onChange={e=>{setBody(e.target.value);setNotice('')}}/>
+ <button className="link" onClick={()=>copy(true)}>Copy questions only</button><br/>
  <small>Edits stay in this draft until you refresh. Evidence stays unchanged.</small></article></aside></section>}
  <footer role="status">{notice}</footer></main></>
 }

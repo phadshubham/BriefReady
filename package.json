@@ -4,7 +4,7 @@
   "description": "",
   "scripts": {
     "test": "python -m unittest -v",
-    "build": "tsc --strict --noEmit --jsx react-jsx --module esnext --moduleResolution bundler --target es2022 main.tsx && esbuild main.tsx --bundle --minify --outfile=dist/main.js && cp index.html style.css dist/"
+    "build": "tsc --strict --noEmit --jsx react-jsx --module esnext --moduleResolution bundler --target es2022 main.tsx && esbuild main.tsx --bundle --minify --outfile=dist/main.js && node assets.cjs"
   },
   "keywords": [],
   "author": "",

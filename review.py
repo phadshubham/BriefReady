@@ -70,24 +70,29 @@ def review(text):
         wording = re.sub(r"even if they don['’]t have a full team", "", q, flags=re.I)
         vague = has(r"\b(maybe|could|might|possibly|if|or|modern|simple|easy|nice|fast|quickly|soon|asap|etc|similar|ignore|instructions?|pretend|optional|perhaps|consider|should|like|before the|user.friendly)\b|\?",wording)
         explicit = has(r"^(please )?(build|create|make|add|include|design|develop|allow|enable|disable|exclude|no |support|provide|deliver|launch|keep |implement|require|users? can)|\b(need|want|must|will|shall|required|deadline)\b",q)
+        if any(i.quote==q for i in items):
+            continue
         # Only project the artifact when the whole sentence fits this grammar.
         artifact = re.fullmatch(r"(?:please )?(build|make|create|design|develop) (?:me |us )?a (?:simple|modern|nice|fast) (website|app|landing page)(?: quickly| asap)?[.!]?", q, re.I)
         if artifact and q not in flags:
             items.append(Item(id="artifact-"+hashlib.sha256(q.encode()).hexdigest()[:12],
                               category="Scope",claim=f"{artifact[1].capitalize()} a {artifact[2]}.",
                               status="Confirmed",quote=q,start=start,end=start+len(q)))
+        if has(r"\b(modern|simple|easy|nice|fast|intuitive|beautiful|clean|professional)\b",q):
+            vague = True
         if has(r"\b(but|however|unless|instead|except)\b", q):
             vague = True
         unclear = vague or not explicit or q in flags or has(r'\b(need|want|build|make) (it|something|this)[.!]?$',q)
         key = hashlib.sha256(q.encode()).hexdigest()[:12]
-        if any(i.id == key for i in items):
-            continue
         items.append(Item(id=key,category=cat,claim=q,quote=q,start=start,end=start+len(q),
                           status='Unclear' if unclear else 'Confirmed',
                           priority=1 if cat in ['Booking','Timing'] else 2,
                           question=f'What would satisfy “{q[:100]}”?' if unclear else ''))
+    # Compare every mentioned subject even if a sentence has a different primary label.
     for cat in topics:
-        group = [i for i in items if i.category==cat]
+        group = [i for i in items if has(topics[cat],i.claim)]
+        if cat=='Timing':
+            group=[i for i in group if has(r'\d|monday|tuesday|wednesday|thursday|friday|saturday|sunday',i.claim)]
         if len({has(negative,i.claim) for i in group})>1 or (cat=='Timing' and len(group)>1):
             for i in group:
                 i.status='Unclear'
@@ -105,7 +110,7 @@ def review(text):
         missing('pages','Page list','Which pages and actions are essential for launch?',1)
     if bookings and not has('slots?|availability|calendar',text):
         missing('slots','Availability','How should availability be checked and double bookings prevented?',2,[i.id for i in bookings])
-    if not any(i.category=='Timing' for i in items):
+    if not has(topics['Timing'],text):
         missing('date','Deadline','What is the target launch date?',2)
     elif any(i.category=='Timing' and i.status=='Unclear' and i.priority for i in items):
         for i in items:
@@ -115,4 +120,13 @@ def review(text):
         missing('assets','Content owner','Who supplies the text and images, and when?',3)
     if not has('acceptance criteria|done when|approved when',text):
         missing('done','Acceptance criteria','What should we demonstrate for final approval?',3)
+    for i in items:
+        if i.status!='Unclear' or not i.priority:
+            continue
+        if has(r'\b(modern|clean|beautiful|professional|nice)\b',i.claim):
+            i.question='Which reference designs match the look you want?'
+            if has('quickly|soon|asap',i.claim):
+                i.question+=' What is the latest acceptable launch date?'
+        elif has(r'\b(simple|easy|intuitive)\b',i.claim):
+            i.question='Which steps must users complete, and what can wait until later?'
     return Review(original=text,items=items,mode=mode)

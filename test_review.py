@@ -34,3 +34,15 @@ class Tests(unittest.TestCase):
     def test_optional_booking(self):
         result=review("I want optional booking even if they don’t have a full team.")
         self.assertFalse(any(i.status=='Confirmed' or i.id=='team' for i in result.items))
+    def test_duplicate(self):
+        rows=review('Build a modern website quickly. Build a modern website quickly.').items
+        self.assertEqual(len(rows),len(set(i.id for i in rows)))
+    def test_secondary_topic(self):
+        rows=review('Include login and booking. No booking.').items
+        self.assertFalse(any(i.status=='Confirmed' for i in rows))
+    def test_launch(self):
+        rows=review('Launch by Friday. Launch by Monday.').items
+        self.assertEqual([i.priority for i in rows if i.quote],[0,0])
+    def test_fuzzy_design(self):
+        rows=review('Build a modern website quickly.').items
+        self.assertTrue(any('reference designs' in i.question and 'date' in i.question for i in rows))
