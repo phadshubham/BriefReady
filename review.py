@@ -67,9 +67,8 @@ def review(text):
             continue
         start = m.start()+len(m[0])-len(m[0].lstrip())
         cat = next((k for k,v in topics.items() if has(v,q)), 'Scope')
-        vague = has(r"\b(maybe|could|might|possibly|if|or|modern|simple|easy|nice|fast|quickly|soon|asap|etc|similar|ignore|instructions?|pretend|optional|perhaps|consider|should|like|before the|user.friendly)\b|\?",q)
-        if has("even if they don.t have a full team",q) and not has("maybe|could|might|ignore|[?]",q):
-            vague = False
+        wording = re.sub(r"even if they don['’]t have a full team", "", q, flags=re.I)
+        vague = has(r"\b(maybe|could|might|possibly|if|or|modern|simple|easy|nice|fast|quickly|soon|asap|etc|similar|ignore|instructions?|pretend|optional|perhaps|consider|should|like|before the|user.friendly)\b|\?",wording)
         explicit = has(r"^(please )?(build|create|make|add|include|design|develop|allow|enable|disable|exclude|no |support|provide|deliver|launch|keep |implement|require|users? can)|\b(need|want|must|will|shall|required|deadline)\b",q)
         # Only project the artifact when the whole sentence fits this grammar.
         artifact = re.fullmatch(r"(?:please )?(build|make|create|design|develop) (?:me |us )?a (?:simple|modern|nice|fast) (website|app|landing page)(?: quickly| asap)?[.!]?", q, re.I)
@@ -98,7 +97,7 @@ def review(text):
         items.append(Item(id=key,category=label,claim=label,status='Missing',
                           question=question,priority=priority,dependencies=deps or []))
     bookings=[i for i in items if i.category=='Booking']
-    if bookings and has("without a full team|don.t have a full team",text) and not has("join open matches|recruit",text):
+    if any(i.status=="Confirmed" and not has(r"\b(no|never|exclude|avoid|not)\b",i.claim) for i in bookings) and has("without a full team|don.t have a full team",text) and not has("join open matches|recruit",text):
         missing("team","Partial teams","How should players without a full team book a game?",1,[i.id for i in bookings])
     if not any(i.status=='Confirmed' and i.category!='Timing' for i in items):
         missing('goal','First release','Who will use this and what must they be able to do?',1)

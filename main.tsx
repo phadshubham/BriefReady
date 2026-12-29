@@ -1,3 +1,4 @@
+import {Scope} from './Scope'
 import React,{useState} from 'react'
 import {createRoot} from 'react-dom/client'
 
@@ -41,6 +42,7 @@ function App(){
  <div><small>{input.length} / 4000</small><button disabled={!input.trim()||busy} onClick={run}>{busy?'Reviewing…':'Review request →'}</button></div></article></section>
  {result&&<section id="review"><small>02 / {result.mode}</small><h2>Scope review</h2>
  <blockquote>{result.original}</blockquote>
+ {result.items.some(i=>i.id==="team") && /\b(turf|football|soccer|pitch)\b/i.test(result.original) && <Scope key={result.original}/> }
  <aside><section>{groups.map(g=>{
  const rows=result.items.filter(i=>i.status===g)
  return <article key={g}><strong className={g}>{g} · {rows.length}</strong>

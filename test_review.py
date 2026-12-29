@@ -31,3 +31,6 @@ class Tests(unittest.TestCase):
         items=review('Build a modern website quickly.').items
         self.assertEqual([i.claim for i in items if i.status=='Confirmed'],['Build a website.'])
         self.assertTrue(any(i.status=='Unclear' for i in items))
+    def test_optional_booking(self):
+        result=review("I want optional booking even if they don’t have a full team.")
+        self.assertFalse(any(i.status=='Confirmed' or i.id=='team' for i in result.items))

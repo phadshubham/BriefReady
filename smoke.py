@@ -17,6 +17,13 @@ with sync_playwright() as p:
         print(width,body[:180],errors)
         assert '[ ] I want' in body and 'payment' not in body and 'Partial teams' in body
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        page.get_by_text("Open match",exact=True).click()
+        page.get_by_text("Join last place").click()
+        page.get_by_text("10 of 10 · Full",exact=False).wait_for()
+        page.get_by_text("Leave example match").click()
+        page.get_by_text("Find teammates",exact=True).click()
+        assert draft.input_value()==body
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         draft.fill(body+' EDIT')
         page.get_by_text('Copy brief').click()
         page.get_by_text('Draft copied').wait_for()
@@ -27,6 +34,7 @@ with sync_playwright() as p:
         page.get_by_text('Unclear · 2').wait_for()
         page.wait_for_function("document.querySelector('#draft').value.includes('No payments.')")
         assert '[ ]' not in draft.input_value()
+        assert page.locator(".scope").count()==0
         assert not errors,errors
         page.close()
     browser.close()

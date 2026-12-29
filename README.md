@@ -19,7 +19,7 @@ Open http://127.0.0.1:8765/ and try the turf example. Review the original and ev
 - main.tsx renders text safely, sorts conflict, blocker and rework questions by priority and copies up to five with the edited brief. style.css controls responsive layout.
 
 ## Limitations and next steps
-English heuristics can miss implied or compound requirements, ambiguous dates, contradictions and exclusions. Sentence splitting can break abbreviations. Questions may repeat known information. Review every output before sending. No general semantic entailment engine, linked decisions, simulation or persistence yet. Next validate a constrained extractor against human-labelled diverse prompts, measure false confirmations, recall and question coverage, and collect consented usability feedback. Add a typed turf comparison only after reliability checks. Keep all options hypothetical until approved.
+English heuristics can miss implied or compound requirements, ambiguous dates, contradictions and exclusions. Sentence splitting can break abbreviations. Questions may repeat known information. Review every output before sending. No general semantic entailment engine, linked decisions, general-purpose simulation or persistence yet. Next validate a constrained extractor against human-labelled diverse prompts, measure false confirmations, recall and question coverage, and collect consented usability feedback. Validate the turf comparison with real users before expanding it. Keep all options hypothetical until approved.
 
 Proposed Round 3 work pending team agreement
 1. Reconcile replies against the original evidence and display conflicts for approval.
@@ -35,3 +35,6 @@ Planned ownership only. Record actual work and commit references here as it happ
 - Aayush Dalvi • dependencies, questions, draft, integration, testing and deployment
 
 Use 1 January 2027 at 10 AM IST as safe cutoff. Selection email says lead submits once. Public information indicates January 2 and individual entries. Verify in organizer group before submitting. Confirm scope with team before final PDF. Prepare approved judge link and source link, check both signed out, document completed features, changes, actual contributions, testing, stack and three improvements. No publication or submission authorized.
+
+## Turf comparison
+Codex added Scope.tsx, a fixed React comparison for partial-team football bookings. Try the turf example and select Open match, then Join last place. The sample changes from 9 to 10 players and lets you leave. Comparing whole turf, open matches and recruitment never edits the draft or records an approval. Other domains retain generic evidence review. Automated checks covered these interactions, unchanged draft text, copy, and switching back to generic review at 375 and 1366 pixels.

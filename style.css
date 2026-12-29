@@ -27,3 +27,8 @@ strong{padding:5px 10px;border-radius:7px;background:#d9f5e3}
 #draft{height:65vh}
 footer:not(:empty){position:sticky;bottom:12px;background:#153b34;color:white;padding:12px;border-radius:10px;text-align:center}
 @media(max-width:720px){aside{display:block}main{padding-top:24px}}
+.scope{background:#eaf3ec}
+.scope nav,.scope div{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.scope button[aria-pressed=false]{background:white;color:#126553;border:1px solid #91b7ad}
+.scope h4{margin-bottom:4px}
+.scope p{margin:8px 0}
