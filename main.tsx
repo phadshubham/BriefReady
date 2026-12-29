@@ -41,7 +41,7 @@ function App(){
  <p>Check what’s agreed, find the gaps and prepare questions for your client.</p>
  <article><div><label htmlFor="input">Client request</label><button className="link" disabled={busy} onClick={()=>setInput(sample)}>Try turf example ↗</button></div>
  <textarea id="input" disabled={busy} maxLength={4000} value={input} onChange={e=>setInput(e.target.value)} placeholder="Paste a message, email or project idea here…" />
- <div><small>{input.length} / 4000</small><button disabled={!input.trim()||busy} onClick={run}>{busy?'Reviewing…':'Review request →'}</button></div></article></section>
+ <div><small>{input.length} / 4000</small><button disabled={!input.trim()||busy} onClick={run}>{busy?'Checking Ollama…':'Review request →'}</button></div></article></section>
  {result&&<section id="review"><small>02 / {result.mode}</small><h2>Scope review</h2>
  <blockquote>{result.original}</blockquote>
  {result.items.some(i=>i.id==="team") && /\b(turf|football|soccer|pitch)\b/i.test(result.original) && <Scope key={result.original}/> }
