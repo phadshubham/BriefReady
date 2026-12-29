@@ -1,0 +1,23 @@
+{
+  "name": "briefready",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "python -m unittest -v",
+    "build": "tsc --strict --noEmit --jsx react-jsx --module esnext --moduleResolution bundler --target es2022 main.tsx && esbuild main.tsx --bundle --minify --outfile=dist/main.js && cp index.html style.css dist/"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "dependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "^158.0.1"
+  }
+}
