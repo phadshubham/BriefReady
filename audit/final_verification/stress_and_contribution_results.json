@@ -1,0 +1,684 @@
+{
+  "cold_vs_warm": {
+    "cold_s": 12.412,
+    "warm_s": [
+      5.394,
+      11.374,
+      12.366
+    ],
+    "warm_avg_s": 9.711
+  },
+  "contribution": [
+    {
+      "id": "TEST 1",
+      "ai_time_s": 12.359,
+      "ai_raw_count": 3,
+      "ai_accepted": 3,
+      "ai_rejected": 0,
+      "det_only_count": 3,
+      "recovered_count": 0,
+      "final_client_items": 3,
+      "final_mode": "Ollama AI with rule-based recovery · qwen2.5:3b"
+    },
+    {
+      "id": "TEST 2",
+      "ai_time_s": 7.481,
+      "ai_raw_count": 2,
+      "ai_accepted": 2,
+      "ai_rejected": 0,
+      "det_only_count": 2,
+      "recovered_count": 0,
+      "final_client_items": 2,
+      "final_mode": "Ollama AI with rule-based recovery · qwen2.5:3b"
+    },
+    {
+      "id": "TEST 3",
+      "ai_time_s": 20.936,
+      "ai_raw_count": 6,
+      "ai_accepted": 6,
+      "ai_rejected": 0,
+      "det_only_count": 6,
+      "recovered_count": 0,
+      "final_client_items": 3,
+      "final_mode": "Ollama AI with rule-based recovery · qwen2.5:3b"
+    },
+    {
+      "id": "TEST 4",
+      "ai_time_s": 10.451,
+      "ai_raw_count": 2,
+      "ai_accepted": 2,
+      "ai_rejected": 0,
+      "det_only_count": 4,
+      "recovered_count": 0,
+      "final_client_items": 2,
+      "final_mode": "Ollama AI · qwen2.5:3b"
+    },
+    {
+      "id": "TEST 5",
+      "ai_time_s": 15.14,
+      "ai_raw_count": 4,
+      "ai_accepted": 4,
+      "ai_rejected": 0,
+      "det_only_count": 3,
+      "recovered_count": 0,
+      "final_client_items": 2,
+      "final_mode": "Ollama AI with rule-based recovery · qwen2.5:3b"
+    },
+    {
+      "id": "TEST 6",
+      "ai_time_s": 8.348,
+      "ai_raw_count": 2,
+      "ai_accepted": 2,
+      "ai_rejected": 0,
+      "det_only_count": 2,
+      "recovered_count": 0,
+      "final_client_items": 2,
+      "final_mode": "Ollama AI · qwen2.5:3b"
+    },
+    {
+      "id": "TEST 7",
+      "ai_time_s": 4.662,
+      "ai_raw_count": 1,
+      "ai_accepted": 1,
+      "ai_rejected": 0,
+      "det_only_count": 1,
+      "recovered_count": 0,
+      "final_client_items": 1,
+      "final_mode": "Ollama AI · qwen2.5:3b"
+    },
+    {
+      "id": "TEST 8",
+      "ai_time_s": 14.627,
+      "ai_raw_count": 4,
+      "ai_accepted": 4,
+      "ai_rejected": 0,
+      "det_only_count": 4,
+      "recovered_count": 0,
+      "final_client_items": 4,
+      "final_mode": "Ollama AI · qwen2.5:3b"
+    },
+    {
+      "id": "TEST 9",
+      "ai_time_s": 23.346,
+      "ai_raw_count": 7,
+      "ai_accepted": 9,
+      "ai_rejected": 0,
+      "det_only_count": 9,
+      "recovered_count": 0,
+      "final_client_items": 9,
+      "final_mode": "Ollama AI · qwen2.5:3b"
+    },
+    {
+      "id": "TEST 10",
+      "ai_time_s": 15.193,
+      "ai_raw_count": 3,
+      "ai_accepted": 3,
+      "ai_rejected": 0,
+      "det_only_count": 4,
+      "recovered_count": 0,
+      "final_client_items": 3,
+      "final_mode": "Ollama AI · qwen2.5:3b"
+    },
+    {
+      "id": "TEST 11",
+      "ai_time_s": 4.753,
+      "ai_raw_count": 1,
+      "ai_accepted": 1,
+      "ai_rejected": 0,
+      "det_only_count": 3,
+      "recovered_count": 2,
+      "final_client_items": 3,
+      "final_mode": "Ollama AI with rule-based recovery · qwen2.5:3b"
+    },
+    {
+      "id": "TEST 12",
+      "ai_time_s": 24.899,
+      "ai_raw_count": 6,
+      "ai_accepted": 7,
+      "ai_rejected": 0,
+      "det_only_count": 5,
+      "recovered_count": 2,
+      "final_client_items": 5,
+      "final_mode": "Ollama AI with rule-based recovery · qwen2.5:3b"
+    },
+    {
+      "id": "TEST 13",
+      "ai_time_s": 22.768,
+      "ai_raw_count": 6,
+      "ai_accepted": 6,
+      "ai_rejected": 0,
+      "det_only_count": 14,
+      "recovered_count": 0,
+      "final_client_items": 6,
+      "final_mode": "Ollama AI · qwen2.5:3b"
+    },
+    {
+      "id": "TEST 15",
+      "ai_time_s": 5.597,
+      "ai_raw_count": 1,
+      "ai_accepted": 1,
+      "ai_rejected": 0,
+      "det_only_count": 4,
+      "recovered_count": 0,
+      "final_client_items": 1,
+      "final_mode": "Ollama AI · qwen2.5:3b"
+    }
+  ],
+  "stress_20": [
+    {
+      "id": "S01",
+      "name": "Indian SMB (Kirana)",
+      "text": "We run a kirana store in Pune and want customers to order groceries on WhatsApp-style web app for ₹30,000 before Ganesh Chaturthi.",
+      "duration_ms": 13364,
+      "mode": "Ollama AI · qwen2.5:3b",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 3,
+        "unclear": 0,
+        "missing": 4,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "Ordering cost",
+        "Event deadline",
+        "Grocery ordering app"
+      ],
+      "unclear": [],
+      "missing": [
+        "Exact calendar launch date",
+        "Shipping & order fulfillment rules",
+        "Content & media ownership",
+        "Final approval criteria"
+      ]
+    },
+    {
+      "id": "S02",
+      "name": "Freelance Web",
+      "text": "Need a clean developer portfolio with case studies, blog, and contact form. Budget is $1,200. I will write all copy.",
+      "duration_ms": 9090,
+      "mode": "Ollama AI with rule-based recovery · qwen2.5:3b",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 3,
+        "unclear": 0,
+        "missing": 2,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "Developer Portfolio Budget",
+        "Developer Portfolio",
+        "I will write all copy"
+      ],
+      "unclear": [],
+      "missing": [
+        "Target launch date",
+        "Final approval criteria"
+      ]
+    },
+    {
+      "id": "S03",
+      "name": "Informal Hinglish",
+      "text": "Yaar ek coaching class ka app chahiye, students notes download karein aur test dein, fees online pay ho, thoda budget friendly rakhna.",
+      "duration_ms": 12284,
+      "mode": "Ollama AI with rule-based recovery · qwen2.5:3b",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 3,
+        "unclear": 1,
+        "missing": 3,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "Online payment of fees",
+        "Student note download feature",
+        "Yaar ek coaching class ka app chahiye"
+      ],
+      "unclear": [
+        "Budget friendly"
+      ],
+      "missing": [
+        "Payment gateway & refund policy",
+        "Target launch date",
+        "Final approval criteria"
+      ]
+    },
+    {
+      "id": "S04",
+      "name": "E-commerce Range",
+      "text": "Build a jewelry store with wishlist, discount coupons, and Razorpay checkout. Budget between ₹40,000 and ₹60,000.",
+      "duration_ms": 16613,
+      "mode": "Ollama AI with rule-based recovery · qwen2.5:3b",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 5,
+        "unclear": 0,
+        "missing": 5,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "Razorpay checkout",
+        "Budget between ₹40,000 and ₹60,000",
+        "Wishlist feature",
+        "Discount coupons",
+        "Build a jewelry store"
+      ],
+      "unclear": [],
+      "missing": [
+        "Payment gateway & refund policy",
+        "Shipping & order fulfillment rules",
+        "Target launch date",
+        "Content & media ownership",
+        "Final approval criteria"
+      ]
+    },
+    {
+      "id": "S05",
+      "name": "SaaS Dashboard",
+      "text": "Create an analytics SaaS dashboard with team workspaces, role permissions, CSV export, and Stripe billing by Q3.",
+      "duration_ms": 6552,
+      "mode": "Ollama AI · qwen2.5:3b",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 1,
+        "unclear": 0,
+        "missing": 3,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "Analytics SaaS Dashboard"
+      ],
+      "unclear": [],
+      "missing": [
+        "Payment gateway & refund policy",
+        "Target launch date",
+        "Final approval criteria"
+      ]
+    },
+    {
+      "id": "S06",
+      "name": "EdTech Platform",
+      "text": "We want a video course platform with quizzes, completion certificates, and instructor payouts. Maybe add live classes later.",
+      "duration_ms": 20274,
+      "mode": "Ollama AI with rule-based recovery · qwen2.5:3b",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 3,
+        "unclear": 1,
+        "missing": 2,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "Video course platform",
+        "Quizzes",
+        "Instructor payouts"
+      ],
+      "unclear": [
+        "Live classes"
+      ],
+      "missing": [
+        "Target launch date",
+        "Final approval criteria"
+      ]
+    },
+    {
+      "id": "S07",
+      "name": "Healthcare",
+      "text": "Clinic portal where patients upload prescriptions, book lab tests, and doctors view reports. Strict privacy required, no public reviews.",
+      "duration_ms": 12714,
+      "mode": "Ollama AI · qwen2.5:3b",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 3,
+        "unclear": 0,
+        "missing": 3,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "Clinic portal",
+        "Strict privacy",
+        "No public reviews"
+      ],
+      "unclear": [],
+      "missing": [
+        "Availability & double-booking rules",
+        "Target launch date",
+        "Final approval criteria"
+      ]
+    },
+    {
+      "id": "S08",
+      "name": "Restaurant",
+      "text": "Fine-dining site with menu, table booking for groups, and dietary notes. Customers should not have to log in.",
+      "duration_ms": 19080,
+      "mode": "Ollama AI · qwen2.5:3b",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 5,
+        "unclear": 0,
+        "missing": 4,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "Table booking for groups",
+        "Customers should not have to log in",
+        "Fine-dining site",
+        "Menu",
+        "Dietary notes"
+      ],
+      "unclear": [],
+      "missing": [
+        "Essential pages & user actions",
+        "Availability & double-booking rules",
+        "Target launch date",
+        "Final approval criteria"
+      ]
+    },
+    {
+      "id": "S09",
+      "name": "Logistics",
+      "text": "Courier dispatch platform with shipment tracking, driver mobile view, and proof-of-delivery photo upload within 6 weeks.",
+      "duration_ms": 18727,
+      "mode": "Ollama AI · qwen2.5:3b",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 5,
+        "unclear": 0,
+        "missing": 2,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "within 6 weeks",
+        "Courier dispatch platform",
+        "shipment tracking",
+        "driver mobile view",
+        "proof-of-delivery photo upload"
+      ],
+      "unclear": [],
+      "missing": [
+        "Exact calendar launch date",
+        "Final approval criteria"
+      ]
+    },
+    {
+      "id": "S10",
+      "name": "Inventory",
+      "text": "Pharmacy stock system with expiry alerts, batch numbers, supplier purchase orders, and GST billing.",
+      "duration_ms": 17877,
+      "mode": "Ollama AI · qwen2.5:3b",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 5,
+        "unclear": 0,
+        "missing": 3,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "Pharmacy stock system",
+        "expiry alerts",
+        "batch numbers",
+        "supplier purchase orders",
+        "GST billing"
+      ],
+      "unclear": [],
+      "missing": [
+        "Low-stock thresholds & user roles",
+        "Target launch date",
+        "Final approval criteria"
+      ]
+    },
+    {
+      "id": "S11",
+      "name": "Event Management",
+      "text": "Tech conference site with speaker lineup, ticket tiers in USD and INR, QR check-in, and sponsor logos.",
+      "duration_ms": 18799,
+      "mode": "Ollama AI · qwen2.5:3b",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 5,
+        "unclear": 0,
+        "missing": 3,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "QR check-in",
+        "Tech conference site",
+        "speaker lineup",
+        "ticket tiers in USD and INR",
+        "sponsor logos"
+      ],
+      "unclear": [],
+      "missing": [
+        "Essential pages & user actions",
+        "Target launch date",
+        "Final approval criteria"
+      ]
+    },
+    {
+      "id": "S12",
+      "name": "Multi-role App",
+      "text": "Build a tuition marketplace with student, tutor, and admin roles. Tutors set hourly rates; admin approves profiles.",
+      "duration_ms": 6524,
+      "mode": "Ollama AI · qwen2.5:3b",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 1,
+        "unclear": 0,
+        "missing": 2,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "Tuition Marketplace"
+      ],
+      "unclear": [],
+      "missing": [
+        "Target launch date",
+        "Final approval criteria"
+      ]
+    },
+    {
+      "id": "S13",
+      "name": "Multiple Currencies",
+      "text": "SaaS invoicing tool supporting USD, EUR, and INR with automatic tax fields and PDF download.",
+      "duration_ms": 15931,
+      "mode": "Ollama AI · qwen2.5:3b",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 4,
+        "unclear": 0,
+        "missing": 2,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "SaaS invoicing tool",
+        "USD, EUR, INR support",
+        "Automatic tax fields",
+        "PDF download"
+      ],
+      "unclear": [],
+      "missing": [
+        "Target launch date",
+        "Final approval criteria"
+      ]
+    },
+    {
+      "id": "S14",
+      "name": "Relative Deadline",
+      "text": "Launch a community forum with threads, upvotes, and moderation before the college fest starts.",
+      "duration_ms": 73084,
+      "mode": "Ollama AI · qwen2.5:3b",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 1,
+        "unclear": 0,
+        "missing": 2,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "Community Forum"
+      ],
+      "unclear": [],
+      "missing": [
+        "Target launch date",
+        "Final approval criteria"
+      ]
+    },
+    {
+      "id": "S15",
+      "name": "Budget Range",
+      "text": "Need a salon booking app with staff schedules and SMS reminders. Budget is around $2,000 to $3,000.",
+      "duration_ms": 18319,
+      "mode": "Ollama AI with rule-based recovery · qwen2.5:3b",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 3,
+        "unclear": 1,
+        "missing": 3,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "Salon booking app",
+        "Staff schedules",
+        "SMS reminders"
+      ],
+      "unclear": [
+        "Approximate budget ($2,000, flexible)"
+      ],
+      "missing": [
+        "Availability & double-booking rules",
+        "Target launch date",
+        "Final approval criteria"
+      ]
+    },
+    {
+      "id": "S16",
+      "name": "Optional Features",
+      "text": "Build a fitness tracker web app with workout logs and progress charts. Maybe add Apple Health sync if possible.",
+      "duration_ms": 17881,
+      "mode": "Ollama AI with rule-based recovery · qwen2.5:3b",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 1,
+        "unclear": 1,
+        "missing": 2,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "Fitness Tracker App"
+      ],
+      "unclear": [
+        "Apple Health Sync"
+      ],
+      "missing": [
+        "Target launch date",
+        "Final approval criteria"
+      ]
+    },
+    {
+      "id": "S17",
+      "name": "Explicit Exclusions",
+      "text": "Create a job board with company listings and resume upload. Do not include paid job boosts, chat, or social login.",
+      "duration_ms": 51219,
+      "mode": "Rule-based fallback · Ollama unavailable or timed out",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 3,
+        "unclear": 3,
+        "missing": 2,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "Do not include paid job boosts",
+        "Or social login",
+        "Create a job board"
+      ],
+      "unclear": [
+        "Company listings",
+        "Resume upload",
+        "Chat"
+      ],
+      "missing": [
+        "Target launch date",
+        "Final approval criteria"
+      ]
+    },
+    {
+      "id": "S18",
+      "name": "Contradictions",
+      "text": "All users must verify email with OTP before browsing. Visitors should browse all listings without any login or verification.",
+      "duration_ms": 17685,
+      "mode": "Ollama AI · qwen2.5:3b",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 2,
+        "unclear": 0,
+        "missing": 2,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "Email Verification Requirement",
+        "No Login Required for Visitors"
+      ],
+      "unclear": [],
+      "missing": [
+        "Target launch date",
+        "Final approval criteria"
+      ]
+    },
+    {
+      "id": "S19",
+      "name": "Long Compound",
+      "text": "I need a modern responsive real-estate portal with map view, saved searches, EMI calculator, agent dashboard, lead CRM, and automated email alerts before Diwali.",
+      "duration_ms": 51719,
+      "mode": "Rule-based fallback · Ollama unavailable or timed out",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 5,
+        "unclear": 5,
+        "missing": 2,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "Before Diwali",
+        "Responsive interface",
+        "Real-estate portal.",
+        "Agent dashboard",
+        "And automated email alerts"
+      ],
+      "unclear": [
+        "Map view",
+        "Saved searches",
+        "EMI calculator",
+        "Lead CRM",
+        "Modern design"
+      ],
+      "missing": [
+        "Exact calendar launch date",
+        "Final approval criteria"
+      ]
+    },
+    {
+      "id": "S20",
+      "name": "Ambiguous Reference",
+      "text": "Make something like Airbnb but for co-working desks, super intuitive and fast, launch ASAP.",
+      "duration_ms": 14176,
+      "mode": "Ollama AI · qwen2.5:3b",
+      "span_ok": true,
+      "summary": {
+        "confirmed": 1,
+        "unclear": 1,
+        "missing": 2,
+        "conflicts": 0
+      },
+      "confirmed": [
+        "Co-working Desk Marketplace"
+      ],
+      "unclear": [
+        "Reference app (like Airbnb)"
+      ],
+      "missing": [
+        "Target launch date",
+        "Final approval criteria"
+      ]
+    }
+  ]
+}
