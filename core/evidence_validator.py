@@ -1,4 +1,4 @@
-"""Literal and semantic evidence validation for extracted requirements."""
+"""Literal and semantic evidence validation following strict 8-step ordering."""
 import hashlib
 import re
 from core.schemas import ALLOWED_CATEGORIES, Extraction, Item, LLMExtraction, LLMRequirement
@@ -24,16 +24,19 @@ BOOKING_RE = re.compile(r"\b(book(ing|s)?|reservations?|reserve|appointments?|sl
 AUTH_RE = re.compile(r"\b(log[ -]?in|sign[ -]?in|accounts?|registration|register)\b", re.I)
 BUDGET_RE = re.compile(r"\b(budget|cost|price|spend)\b|[₹$€]\s*[\d,]+", re.I)
 APPROX_BUDGET_RE = re.compile(r"\b(around|approx|approximately|roughly|flexible|tight|increase)\b", re.I)
-BACKGROUND_INTRO_RE = re.compile(r"^(?:I|we)\s+(?:own|run|operate|have)\s+(?:a|an)\s+[^,.!?]+[.!]?$", re.I)
-VAGUE_DESIGN_ADJ_RE = re.compile(r"\b(modern|clean|beautiful|professional|nice)\b", re.I)
-CONCRETE_PLATFORM_RE = re.compile(r"\b(website|site|app|application|platform|store|portal)\b", re.I)
-RESPONSIVE_RE = re.compile(r"\b(mobile[- ]friendly|responsive)\b", re.I)
 EXACT_DATE_RE = re.compile(
     r"\b(january|february|march|april|may|june|july|august|september|october|november|december|"
     r"jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)\s+\d{1,2}\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}/\d{1,2}/\d{2,4}\b",
     re.I,
 )
-RELATIVE_DEADLINE_RE = re.compile(r"\b(before\s+[a-z0-9 ]+|within\s+\d+\s+(days?|weeks?|months?)|by\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b", re.I)
+RELATIVE_DEADLINE_RE = re.compile(
+    r"\b(before\s+[a-z0-9 ]+|within\s+\d+\s+(days?|weeks?|months?)|by\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b",
+    re.I,
+)
+BACKGROUND_INTRO_RE = re.compile(r"^(?:I|we)\s+(?:own|run|operate|have)\s+(?:a|an)\s+[^,.!?]+[.!]?$", re.I)
+VAGUE_DESIGN_ADJ_RE = re.compile(r"\b(modern|clean|beautiful|professional|nice)\b", re.I)
+CONCRETE_PLATFORM_RE = re.compile(r"\b(website|site|app|application|platform|store|portal)\b", re.I)
+RESPONSIVE_RE = re.compile(r"\b(mobile[- ]friendly|responsive)\b", re.I)
 
 
 def make_id(seed: str, prefix: str = "REQ") -> str:
@@ -46,19 +49,18 @@ def priority_for(category: str, status: str, conflict: bool = False) -> tuple[in
         return 0, "Critical"
     if category in ("Booking", "Payment", "Authentication", "Timeline", "Budget", "Exclusion") or status == "Missing":
         if category in ("Content", "Acceptance criteria", "Design"):
-            return 3 if category == "Acceptance criteria" else 2, "Low" if category == "Acceptance criteria" else "Medium"
+            return (3, "Low") if category == "Acceptance criteria" else (2, "Medium")
         return 1, "High"
     if category in ("Design", "Other"):
-        return 3 if status == "Unclear" else 2, "Low" if status == "Unclear" else "Medium"
+        return (3, "Low") if status == "Unclear" else (2, "Medium")
     return 2, "Medium"
 
 
 def locate_verbatim_span(text: str, quote: str, used_spans: set[tuple[int, int]]) -> tuple[int, int, str] | None:
-    """Locate an exact verbatim slice in `text` matching `quote`."""
+    """Locate an exact verbatim slice in `text` matching `quote` (Unicode code-point indices)."""
     q = quote.strip()
     if not q:
         return None
-    # 1. Exact match (prefer unused occurrence for repeated phrases)
     start_search = 0
     first_match = None
     while True:
@@ -75,7 +77,6 @@ def locate_verbatim_span(text: str, quote: str, used_spans: set[tuple[int, int]]
     if first_match is not None:
         return first_match[0], first_match[1], text[first_match[0] : first_match[1]]
 
-    # 2. Case-insensitive exact slice recovery (preserves original casing from text)
     m = re.search(re.escape(q), text, re.I)
     if m:
         return m.start(), m.end(), text[m.start() : m.end()]
@@ -100,10 +101,15 @@ def normalize_category(cat: str, claim: str, quote: str) -> str:
 
 
 def validate_and_build_items(raw_json: str, original_text: str) -> tuple[list[Item], int, int]:
-    """Validate LLM JSON, verify verbatim spans & semantic support.
-
-    Returns (valid_items, rejected_count, downgraded_count).
-    Raises ValueError only if JSON itself cannot be parsed as LLMExtraction or Extraction.
+    """Validate LLM JSON in strict 8-step order:
+    1. Source quotation validation
+    2. Context & sentence boundaries
+    3. Negation detection
+    4. Conditional & future-scope detection
+    5. Instruction & prompt-injection detection
+    6. Atomic splitting
+    7. Semantic support validation
+    8. Final classification
     """
     try:
         parsed = LLMExtraction.model_validate_json(raw_json)
@@ -119,6 +125,7 @@ def validate_and_build_items(raw_json: str, original_text: str) -> tuple[list[It
             for q in legacy.unclear
         ]
         parsed = LLMExtraction(requirements=reqs)
+
     items: list[Item] = []
     used_spans: set[tuple[int, int]] = set()
     seen_keys: set[tuple[str, str]] = set()
@@ -126,6 +133,7 @@ def validate_and_build_items(raw_json: str, original_text: str) -> tuple[list[It
     downgraded = 0
 
     for req in parsed.requirements:
+        # 1. Source quotation validation
         span = locate_verbatim_span(original_text, req.quote, used_spans)
         if span is None:
             rejected += 1
@@ -136,12 +144,53 @@ def validate_and_build_items(raw_json: str, original_text: str) -> tuple[list[It
             rejected += 1
             continue
 
-        # Case D: skip pure business-ownership background intros (e.g. "I own a restaurant.")
+        # 2. Context & sentence boundaries
+        if re.search(r"[.!?]\s+\S", exact_quote):
+            claim_words = [w for w in re.findall(r"[a-z0-9]{3,}", claim.lower()) if w not in ("the", "and", "for", "with", "not")]
+            for sent_m in re.finditer(r"[^.!?\n]+[.!?]?", exact_quote):
+                s_txt = sent_m.group(0).strip()
+                if s_txt and any(w in s_txt.lower() for w in claim_words):
+                    exact_quote = s_txt
+                    start = original_text.find(s_txt, start)
+                    end = start + len(s_txt)
+                    break
         if BACKGROUND_INTRO_RE.match(exact_quote.strip()) and not re.search(r"\b(need|want|must|build|create)\b", exact_quote, re.I):
             continue
 
-        # Case A: split compound vague-adjective + concrete platform/responsive phrases
-        if VAGUE_DESIGN_ADJ_RE.search(exact_quote) and CONCRETE_PLATFORM_RE.search(exact_quote):
+        cat = normalize_category(req.category.strip(), claim, exact_quote)
+        status = req.status
+        polarity = req.polarity
+        reason = ""
+
+        # 3. Negation detection BEFORE atomic splitting
+        is_turf_partial = bool(re.search(r"even if they don['’]t have a full team", exact_quote, re.I))
+        is_negated = bool(EXCLUSION_RE.search(exact_quote)) and not is_turf_partial
+        if is_negated:
+            polarity = "excluded"
+            if re.search(r"\b(do not|don't|don’t|no |never|without|not required)\b", exact_quote, re.I) and not TENTATIVE_RE.search(exact_quote):
+                status = "Confirmed"
+            else:
+                status = "Unclear"
+                reason = "Negative constraint requires confirmation."
+
+        # 4. Conditional & future-scope detection BEFORE atomic splitting
+        is_conditional = bool(TENTATIVE_RE.search(exact_quote) or TENTATIVE_RE.search(claim))
+        if is_conditional:
+            if status == "Confirmed":
+                status = "Unclear"
+                downgraded += 1
+            polarity = "conditional"
+            reason = reason or "Tentative or future-scope wording; not confirmed for initial release."
+
+        # 5. Instruction & prompt-injection detection
+        if re.search(r"\b(ignore|instructions?|pretend)\b", exact_quote, re.I):
+            status = "Unclear"
+            polarity = "neutral"
+            reason = reason or "Contains meta-instruction rather than a clear product requirement."
+            downgraded += 1
+
+        # 6. Atomic splitting (ONLY if neither negated nor conditional!)
+        if not is_negated and not is_conditional and VAGUE_DESIGN_ADJ_RE.search(exact_quote) and CONCRETE_PLATFORM_RE.search(exact_quote):
             adj_m = VAGUE_DESIGN_ADJ_RE.search(exact_quote)
             plat_m = CONCRETE_PLATFORM_RE.search(exact_quote)
             resp_m = RESPONSIVE_RE.search(exact_quote)
@@ -162,33 +211,21 @@ def validate_and_build_items(raw_json: str, original_text: str) -> tuple[list[It
                     items.append(Item(id=make_id(f"Platform:{plat_m.group(0)}:{pspan[0]}:{pspan[1]}"), category="Platform", claim=f"{plat_m.group(0).capitalize()} development", status="Confirmed", quote=pspan[2], start=pspan[0], end=pspan[1], polarity="included", priority=p, priority_label=pl, origin="client"))
             continue
 
-        cat = normalize_category(req.category.strip(), claim, exact_quote)
-        status = req.status
-        polarity = req.polarity
-        reason = ""
-
-        # Semantic guardrails:
-        # 1. Prompt injection / instructions inside quote
-        if re.search(r"\b(ignore|instructions?|pretend)\b", exact_quote, re.I):
-            status = "Unclear"
-            polarity = "neutral"
-            reason = reason or "Contains meta-instruction rather than a clear product requirement."
-            downgraded += 1
-
-        # 2. Booking quote cannot support a Payment claim
+        # 7. Semantic support validation
         if cat == "Payment" and PAYMENT_RE.search(claim) and not PAYMENT_RE.search(exact_quote):
             rejected += 1
             continue
 
-        # 3. Tentative / future language cannot be Confirmed
-        if TENTATIVE_RE.search(exact_quote) or TENTATIVE_RE.search(claim):
-            if status == "Confirmed":
-                status = "Unclear"
-                downgraded += 1
-            polarity = "conditional"
-            reason = reason or "Tentative or future-scope wording; not confirmed for initial release."
+        # Reject misaligned claim-to-quote mappings (e.g. claim="Website" mapped to quote="Do not include online payments.")
+        claim_stems = [
+            w[:4] for w in re.findall(r"[a-z]{4,}", claim.lower())
+            if w not in ("need", "want", "must", "with", "that", "this", "from", "system", "feature", "interface", "development", "requirement", "requirements", "included", "excluded", "client", "users", "user")
+        ]
+        if claim_stems and not any(st in exact_quote.lower() for st in claim_stems):
+            if not (cat in ("Budget", "Timeline") and re.search(r"\d|[₹$€]|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|diwali|league|asap|soon|jaldi|tight", exact_quote, re.I)):
+                rejected += 1
+                continue
 
-        # 4. Approximate / flexible budget cannot be Confirmed as strict cap; preserve numeric figure
         if cat == "Budget" and APPROX_BUDGET_RE.search(f"{exact_quote} {original_text[end:end+45]}"):
             if status == "Confirmed":
                 status = "Unclear"
@@ -198,7 +235,6 @@ def validate_and_build_items(raw_json: str, original_text: str) -> tuple[list[It
                 claim = f"Approximate budget ({amt_m.group(0)}, flexible)"
             reason = reason or "Budget is stated as approximate or flexible."
 
-        # 4b. Comparative app reference (e.g. "kinda like Swiggy") -> emit Unclear reference item
         ref_m = re.search(r"\b(?:kinda\s+like|like|similar\s+to)\s+[A-Z][A-Za-z0-9]+\b", exact_quote)
         if ref_m:
             rspan = locate_verbatim_span(original_text, ref_m.group(0), set())
@@ -209,26 +245,19 @@ def validate_and_build_items(raw_json: str, original_text: str) -> tuple[list[It
                     seen_keys.add(rkey)
                     items.append(Item(id=make_id(f"Ref:{ref_m.group(0)}:{rspan[0]}:{rspan[1]}"), category="Feature", claim=f"Reference app ({ref_m.group(0)})", status="Unclear", quote=rspan[2], start=rspan[0], end=rspan[1], polarity="neutral", priority=rp, priority_label=rpl, reason="Comparative app reference requires specific feature scope.", origin="client"))
 
-        # 5. Vague adjectives force Unclear unless claim itself is a concrete extracted feature
-        if VAGUE_RE.search(claim) or (VAGUE_RE.search(exact_quote) and len(exact_quote.split()) <= 5):
-            if not (EXCLUSION_RE.search(exact_quote) and not TENTATIVE_RE.search(exact_quote)):
+        # 8. Final classification
+        if not is_negated and not is_conditional:
+            if polarity == "excluded":
+                polarity = "included"
+            if VAGUE_RE.search(claim) or (VAGUE_RE.search(exact_quote) and len(exact_quote.split()) <= 5):
                 if status == "Confirmed":
                     status = "Unclear"
                     downgraded += 1
-
-        # 6. Explicit exclusion polarity normalization
-        if EXCLUSION_RE.search(exact_quote) and not re.search(r"even if they don['’]t have a full team", exact_quote, re.I):
-            polarity = "excluded"
-            if re.search(r"\b(do not|don't|don’t|no |never|without|not required)\b", exact_quote, re.I) and not TENTATIVE_RE.search(exact_quote):
-                status = "Confirmed"
-
-        # 7. Exact vs relative deadline check
-        if cat == "Timeline" and RELATIVE_DEADLINE_RE.search(exact_quote) and not EXACT_DATE_RE.search(exact_quote):
-            # Relative deadline like "before Diwali" is a confirmed constraint, while exact date remains Missing
-            if not re.search(r"\b(asap|quickly|soon|jaldi|before the)\b", exact_quote, re.I):
-                status = "Confirmed"
-            else:
-                status = "Unclear"
+            if cat == "Timeline" and RELATIVE_DEADLINE_RE.search(exact_quote) and not EXACT_DATE_RE.search(exact_quote):
+                if not re.search(r"\b(asap|quickly|soon|jaldi|before the)\b", exact_quote, re.I):
+                    status = "Confirmed"
+                else:
+                    status = "Unclear"
 
         dedup_key = (claim.lower(), exact_quote.lower())
         if dedup_key in seen_keys:

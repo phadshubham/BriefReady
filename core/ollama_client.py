@@ -92,7 +92,7 @@ def call_ollama_extract(text: str, feedback: str = "") -> tuple[str | None, str 
         "stream": False,
         "keep_alive": "10m",
         "format": LLMExtraction.model_json_schema(),
-        "options": {"temperature": 0, "num_predict": 550},
+        "options": {"temperature": 0, "num_predict": 500},
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": text},

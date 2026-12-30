@@ -1,4 +1,4 @@
-"""Main review orchestrator combining Ollama-first extraction, validation, and deterministic analysis."""
+"""Main review orchestrator with requirement-level coverage recovery."""
 import re
 import time
 from core.conflict_detector import detect_conflicts
@@ -6,8 +6,42 @@ from core.dependency_analyzer import analyze_dependencies
 from core.deterministic_fallback import extract_deterministic
 from core.evidence_validator import validate_and_build_items
 from core.ollama_client import call_ollama_extract, get_ollama_config
-from core.question_generator import generate_questions
+from core.question_generator import deduplicate_questions, generate_questions
 from core.schemas import Item, Review, ReviewSummary
+
+STOPWORDS = {
+    "i", "we", "you", "they", "the", "a", "an", "and", "or", "with", "for", "to",
+    "of", "in", "on", "is", "are", "be", "it", "my", "our", "want", "need", "build",
+    "create", "make", "include", "add", "have", "can", "people", "customers", "users",
+    "development", "interface", "system", "platform", "application", "app", "website",
+}
+
+
+def _concept_tokens(item: Item) -> set[str]:
+    words = re.findall(r"[a-z0-9₹$€]+", f"{item.claim} {item.quote or ''}".lower())
+    # Prefer claim tokens when claim is concise; fall back to quote tokens
+    claim_words = [w for w in re.findall(r"[a-z0-9₹$€]+", item.claim.lower()) if w not in STOPWORDS]
+    return set(claim_words) if claim_words else {w for w in words if w not in STOPWORDS}
+
+
+def _is_requirement_covered(candidate: Item, existing: list[Item]) -> bool:
+    """Check whether `candidate` is already represented by `existing` items at the concept level."""
+    cand_tokens = _concept_tokens(candidate)
+    if not cand_tokens:
+        return True
+    for ex in existing:
+        ex_tokens = _concept_tokens(ex)
+        if not ex_tokens:
+            continue
+        # Same polarity/category or strong token overlap -> already covered
+        overlap = cand_tokens & ex_tokens
+        if overlap and (len(overlap) >= min(len(cand_tokens), len(ex_tokens)) or len(overlap) / max(1, len(cand_tokens)) >= 0.6):
+            if ex.polarity == candidate.polarity or ex.category == candidate.category:
+                return True
+        # Same exact short claim
+        if candidate.claim.lower().strip(".") == ex.claim.lower().strip("."):
+            return True
+    return False
 
 
 def _detect_scope_preview(items: list[Item], text: str) -> str | None:
@@ -30,7 +64,6 @@ def orchestrate_review(text: str) -> Review:
     items: list[Item] = []
     mode = ""
 
-    # Skip wasting an Ollama call on punctuation-only inputs
     if not re.search(r"[A-Za-z0-9\u0900-\u097F]", text):
         mode = "Rule-based fallback · No alphanumeric requirements found"
         items = extract_deterministic(text)
@@ -40,11 +73,10 @@ def orchestrate_review(text: str) -> Review:
         ollama_success = False
         recovered = False
 
-        for attempt in range(cfg.max_retries + 1):
-            raw, err_reason, model_name = call_ollama_extract(text, feedback=feedback)
+        for _ in range(cfg.max_retries + 1):
+            raw, err_reason, _ = call_ollama_extract(text, feedback=feedback)
             if err_reason is not None or raw is None:
                 last_reason = err_reason or "Ollama unavailable"
-                # Do not retry connection error or missing model 404
                 if last_reason == "Ollama unavailable" or last_reason.startswith("Model unavailable"):
                     break
                 continue
@@ -58,28 +90,20 @@ def orchestrate_review(text: str) -> Review:
                         recovered = True
                     break
                 last_reason = "Ollama returned incomplete or invalid evidence"
-                feedback = "Ensure every source_quote is an exact verbatim substring of the user message."
+                feedback = "Ensure every quote is an exact verbatim substring of the user message."
             except ValueError:
                 last_reason = "Ollama returned incomplete or invalid evidence"
-                feedback = "Return valid JSON matching the schema with exact verbatim source_quote substrings."
+                feedback = "Return valid JSON matching the schema with exact verbatim quote substrings."
 
         if ollama_success:
-            # Coverage supplement: if Ollama skipped an entire non-background sentence/clause,
-            # recover only the uncovered spans deterministically and mark hybrid recovery.
+            # Requirement-level coverage recovery: recover individual atomic requirements
+            # missed by Ollama even when they share a sentence/quotation with another item.
             det_items = extract_deterministic(text)
-            covered_ranges = [(i.start, i.end) for i in items if i.start is not None and i.end is not None]
             for d in det_items:
-                if d.start is None or d.end is None:
-                    continue
-                overlaps = any(not (d.end <= s or d.start >= e) for s, e in covered_ranges)
-                if not overlaps:
+                if not _is_requirement_covered(d, items):
                     items.append(d)
-                    covered_ranges.append((d.start, d.end))
                     recovered = True
-            if recovered:
-                mode = f"Ollama AI with rule-based recovery · {cfg.model}"
-            else:
-                mode = f"Ollama AI · {cfg.model}"
+            mode = f"Ollama AI with rule-based recovery · {cfg.model}" if recovered else f"Ollama AI · {cfg.model}"
         else:
             mode = f"Rule-based fallback · {last_reason}"
             items = extract_deterministic(text)
@@ -87,8 +111,8 @@ def orchestrate_review(text: str) -> Review:
     conflicts = detect_conflicts(items)
     analyze_dependencies(items, text)
     generate_questions(items)
+    deduplicate_questions(items)
 
-    # Sort items cleanly: Confirmed first, then Unclear (by priority), then Missing (by priority)
     status_order = {"Confirmed": 0, "Unclear": 1, "Missing": 2}
     items.sort(key=lambda i: (status_order[i.status], i.priority))
 

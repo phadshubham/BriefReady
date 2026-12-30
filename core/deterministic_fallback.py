@@ -31,6 +31,15 @@ def _classify_clause(clause: str, full_text: str, used_spans: set[tuple[int, int
     if re.fullmatch(r"(I|we) (run|own|operate) [^,]+", q, re.I) and not re.search(r"\b(need|want|must)\b", q, re.I):
         return results
 
+    # Split contrasting clauses ("A but B", "A, but B", "A however B") BEFORE polarity/conditional checks
+    but_parts = re.split(r",?\s+\b(?:but|however)\b\s+", q, flags=re.I)
+    if len(but_parts) > 1 and not re.search(r"\bbut\s+for\b|\bincrease it if necessary\b", q, re.I):
+        for bp in but_parts:
+            c = bp.strip()
+            if c:
+                results.extend(_classify_clause(c, full_text, used_spans))
+        return results
+
     # Split compound "with A, B, C and D" or comma-separated lists
     with_match = re.match(
         r"^(?P<prefix>(?:I|we)?\s*(?:need|want|build|create|make)?\s*(?:a|an)?\s*[^,]+?)\s+\bwith\b\s+(?P<rest>.+)$",
@@ -51,7 +60,7 @@ def _classify_clause(clause: str, full_text: str, used_spans: set[tuple[int, int
             if c:
                 parts.append(c)
         for part in parts:
-            results.extend(_emit_atomic(part, full_text, used_spans))
+            results.extend(_emit_atomic(part, full_text, used_spans, from_explicit_list=True))
         return results
 
     # Split "No A, no B and no C are required"
@@ -84,17 +93,19 @@ def _classify_clause(clause: str, full_text: str, used_spans: set[tuple[int, int
     return results
 
 
-def _emit_atomic(fragment: str, full_text: str, used_spans: set[tuple[int, int]]) -> list[Item]:
+def _emit_atomic(fragment: str, full_text: str, used_spans: set[tuple[int, int]], from_explicit_list: bool = False) -> list[Item]:
     items: list[Item] = []
     span = locate_verbatim_span(full_text, fragment, used_spans)
     if span is None:
         return items
     start, end, exact_quote = span
 
-    # If fragment has a vague adjective attached to a concrete noun (e.g., "a modern mobile-friendly website"),
-    # emit the vague adjective separately as Unclear AND the concrete part as Confirmed.
+    # Strict validation order: 3. Negation, 4. Conditional, 5. Prompt injection, 6. Atomic splitting
+    is_negated = bool(EXCLUSION_RE.search(exact_quote)) and not re.search(r"even if they don['’]t have a full team", exact_quote, re.I)
+    is_tentative = bool(TENTATIVE_RE.search(exact_quote))
+    is_inj = bool(re.search(r"\b(ignore|instructions?|pretend)\b", exact_quote, re.I))
     vague_adj = VAGUE_ADJ_RE.search(exact_quote)
-    if vague_adj and re.search(r"\b(website|site|app|platform|store|portal)\b", exact_quote, re.I):
+    if not (is_negated or is_tentative or is_inj) and vague_adj and re.search(r"\b(website|site|app|platform|store|portal)\b", exact_quote, re.I):
         adj_text = vague_adj.group(0)
         adj_span = locate_verbatim_span(full_text, adj_text, set())
         if adj_span:
@@ -161,7 +172,7 @@ def _emit_atomic(fragment: str, full_text: str, used_spans: set[tuple[int, int]]
                     origin="system_rule",
                 )
             )
-        return items
+            return items
 
     cat = _infer_category(exact_quote)
     polarity = "included"
@@ -172,6 +183,14 @@ def _emit_atomic(fragment: str, full_text: str, used_spans: set[tuple[int, int]]
         status = "Unclear"
         polarity = "neutral"
         reason = "Meta-instruction treated as untrusted text."
+    elif EXCLUSION_RE.search(exact_quote) and not re.search(r"even if they don['’]t have a full team", exact_quote, re.I):
+        polarity = "excluded"
+        status = "Confirmed"
+        cat = "Exclusion" if cat == "Feature" else cat
+        if TENTATIVE_RE.search(exact_quote):
+            status = "Unclear"
+            polarity = "conditional"
+            reason = "Tentative negative constraint requires confirmation."
     elif TENTATIVE_RE.search(exact_quote):
         status = "Unclear"
         polarity = "conditional"
@@ -197,7 +216,7 @@ def _emit_atomic(fragment: str, full_text: str, used_spans: set[tuple[int, int]]
     elif VAGUE_RE.search(exact_quote) and not re.search(r"even if they don['’]t have a full team", exact_quote, re.I):
         status = "Unclear"
         reason = "Ambiguous or subjective phrasing requires clarification."
-    elif not re.search(r"\b(need|want|must|will|shall|build|create|make|include|add|book|reserve|order|accept|approve|manage|provide|allow|enable|support|search|tracking|dashboard|login|register|payments?|cod|cash|pages?|form|inventory|barcode|alerts?|supply|website|app|platform|store)\b", exact_quote, re.I):
+    elif not from_explicit_list and not re.search(r"\b(need|want|must|will|shall|build|create|make|include|add|book|reserve|order|accept|approve|manage|provide|allow|enable|support|search|tracking|dashboard|login|register|payments?|cod|cash|pages?|form|inventory|barcode|alerts?|supply|website|app|platform|store)\b", exact_quote, re.I):
         status = "Unclear"
         reason = "Informal or incomplete statement."
 

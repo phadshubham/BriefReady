@@ -81,5 +81,47 @@ class ExtendedTests(unittest.TestCase):
             h = health()
             self.assertEqual(h["status"], "ok")
             self.assertFalse(h["ollama"]["ok"])
+        bad = {"text": "...!!??"}
         with self.assertRaises(Exception):
-            Request(text="...!!??")
+            Request(**bad)
+
+    def test_shared_quote_atomic_recovery(self):
+        text = "I want an online store with cart and product categories."
+        raw = json.dumps({
+            "requirements": [
+                {"claim": "Online store", "category": "Platform", "status": "Confirmed", "polarity": "included", "quote": text},
+            ]
+        })
+        resp = httpx.Response(200, request=httpx.Request("POST", "http://localhost"), json={"message": {"content": raw}})
+        with patch("httpx.Client.post", return_value=resp):
+            r = review(text)
+        claims = " | ".join(i.claim.lower() for i in r.items if i.status == "Confirmed")
+        self.assertIn("online store", claims)
+        self.assertIn("cart", claims)
+        self.assertIn("product categories", claims)
+
+    def test_semantic_validation_order(self):
+        r1 = review("We might build a modern website later.")
+        self.assertFalse(any(i.status == "Confirmed" for i in r1.items))
+
+        r2 = review("We do not want a modern website.")
+        self.assertFalse(any(i.polarity == "included" and i.status == "Confirmed" for i in r2.items))
+        self.assertTrue(any(i.polarity == "excluded" for i in r2.items))
+
+        r3 = review("We need a modern website.")
+        self.assertTrue(any(i.status == "Confirmed" and "website" in i.claim.lower() for i in r3.items))
+        self.assertTrue(any(i.status == "Unclear" and "modern" in i.claim.lower() for i in r3.items))
+
+        r4 = review("We need a website but no online payments.")
+        self.assertTrue(any(i.status == "Confirmed" and i.polarity == "included" and "website" in i.claim.lower() for i in r4.items))
+        self.assertTrue(any(i.status == "Confirmed" and i.polarity == "excluded" and "payment" in i.claim.lower() for i in r4.items))
+
+        r5 = review("We might add payments later, but product search is required.")
+        self.assertTrue(any(i.status == "Unclear" and "payment" in i.claim.lower() for i in r5.items))
+        self.assertTrue(any(i.status == "Confirmed" and "product search" in i.claim.lower() for i in r5.items))
+
+    def test_no_duplicate_launch_date_questions(self):
+        r = review("I run a football turf. I want people to book games online, even if they don’t have a full team. Keep it simple. We need it before the league starts.")
+        qs = [i.question.lower() for i in r.items if i.question]
+        date_qs = [q for q in qs if "date" in q or "league start" in q]
+        self.assertEqual(len(date_qs), 1, qs)
