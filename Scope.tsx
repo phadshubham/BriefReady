@@ -1,6 +1,17 @@
 import React, { useState } from 'react'
 
 type PreviewKind = 'turf' | 'checkout'
+type ApplicantState = 'pending' | 'accepted' | 'rejected'
+
+const INITIAL_APPLICANTS: Record<string, ApplicantState> = {
+  Aarav: 'pending',
+  Rohan: 'pending',
+  Kabir: 'pending',
+  Vikram: 'pending',
+  Arjun: 'pending',
+  Dev: 'pending',
+  Nikhil: 'pending',
+}
 
 const turfChoices = [
   {
@@ -46,33 +57,47 @@ const checkoutChoices = [
 
 export function Scope({ kind = 'turf' }: { kind?: PreviewKind }) {
   const [selected, select] = useState<number>(0)
-  // Whole-turf slot state
   const slots = ['6:00 PM', '7:30 PM', '9:00 PM']
   const [selectedSlot, setSelectedSlot] = useState<string>(slots[0])
   const [reservedSlots, setReservedSlots] = useState<string[]>([])
-  // Open-match capacity state
   const [joined, setJoined] = useState(false)
-  // Team-recruitment state
   const [requiredPlayers, setRequiredPlayers] = useState<number>(5)
-  const [applicants, setApplicants] = useState<Record<string, 'pending' | 'accepted' | 'rejected'>>({
-    Aarav: 'pending',
-    Rohan: 'pending',
-    Kabir: 'pending',
-  })
-  // Checkout simulation state
+  const [applicants, setApplicants] = useState<Record<string, ApplicantState>>(INITIAL_APPLICANTS)
   const [simulatedOrder, setSimulatedOrder] = useState(false)
 
   function resetPreview() {
     setReservedSlots([])
     setJoined(false)
-    setApplicants({ Aarav: 'pending', Rohan: 'pending', Kabir: 'pending' })
+    setApplicants(INITIAL_APPLICANTS)
     setSimulatedOrder(false)
+  }
+
+  function handleRequiredChange(nextCount: number) {
+    setRequiredPlayers(nextCount)
+    // Prevent exceeding the newly selected team size
+    setApplicants((prev) => {
+      let kept = 0
+      const updated: Record<string, ApplicantState> = {}
+      for (const [name, state] of Object.entries(prev)) {
+        if (state === 'accepted') {
+          if (kept < nextCount) {
+            updated[name] = 'accepted'
+            kept++
+          } else {
+            updated[name] = 'pending'
+          }
+        } else {
+          updated[name] = state
+        }
+      }
+      return updated
+    })
   }
 
   if (kind === 'checkout') {
     const option = checkoutChoices[selected]
     return (
-      <article className="scope" aria-label="Hypothetical checkout comparison">
+      <article id="scope-preview" className="scope" aria-label="Hypothetical checkout comparison">
         <small>HYPOTHETICAL PREVIEW · EXCLUDED FROM YOUR BRIEF</small>
         <h3>How should customers check out?</h3>
         <nav aria-label="Possible checkout flows">
@@ -112,9 +137,11 @@ export function Scope({ kind = 'turf' }: { kind?: PreviewKind }) {
   const option = turfChoices[selected]
   const isSlotReserved = reservedSlots.includes(selectedSlot)
   const acceptedCount = Object.values(applicants).filter((s) => s === 'accepted').length
+  const remainingCount = Math.max(0, requiredPlayers - acceptedCount)
+  const teamComplete = acceptedCount >= requiredPlayers
 
   return (
-    <article className="scope" aria-label="Hypothetical turf booking comparison">
+    <article id="scope-preview" className="scope" aria-label="Hypothetical turf booking comparison">
       <small>HYPOTHETICAL PREVIEW · EXCLUDED FROM YOUR BRIEF</small>
       <h3>What happens when the team is short?</h3>
       <nav aria-label="Possible booking flows">
@@ -179,38 +206,40 @@ export function Scope({ kind = 'turf' }: { kind?: PreviewKind }) {
             <select
               id="req-players"
               value={requiredPlayers}
-              onChange={(e) => setRequiredPlayers(Number(e.target.value))}
+              onChange={(e) => handleRequiredChange(Number(e.target.value))}
             >
               <option value={3}>3 players</option>
               <option value={5}>5 players</option>
               <option value={7}>7 players</option>
             </select>
             <span>
-              Filled: {acceptedCount} / {requiredPlayers}
+              Filled: {acceptedCount} / {requiredPlayers} · {teamComplete ? 'Team complete ✓' : `Remaining: ${remainingCount}`}
             </span>
-            {Object.entries(applicants).map(([name, state]) => (
-              <div key={name} className="applicant-chip">
-                <span>
-                  {name} ({state})
-                </span>
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={state === 'accepted'}
-                  onClick={() => setApplicants((a) => ({ ...a, [name]: 'accepted' }))}
-                >
-                  Accept
-                </button>
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={state === 'rejected'}
-                  onClick={() => setApplicants((a) => ({ ...a, [name]: 'rejected' }))}
-                >
-                  Reject
-                </button>
-              </div>
-            ))}
+            <div className="applicants-grid">
+              {Object.entries(applicants).map(([name, state]) => (
+                <div key={name} className="applicant-chip">
+                  <span>
+                    {name} ({state})
+                  </span>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={state === 'accepted' || teamComplete}
+                    onClick={() => setApplicants((a) => ({ ...a, [name]: 'accepted' }))}
+                  >
+                    Accept
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={state === 'rejected'}
+                    onClick={() => setApplicants((a) => ({ ...a, [name]: 'rejected' }))}
+                  >
+                    Reject
+                  </button>
+                </div>
+              ))}
+            </div>
             <button type="button" className="secondary" onClick={resetPreview}>
               Reset preview
             </button>

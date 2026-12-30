@@ -55,8 +55,35 @@ type HealthState = {
   detail: string
 } | null
 
-const SAMPLE_TURF =
-  'I run a football turf. I want people to book games online, even if they don’t have a full team. Keep it simple. We need it before the league starts.'
+const EXAMPLES = [
+  {
+    label: 'Football turf',
+    text: 'I run a football turf. I want people to book games online, even if they don’t have a full team. Keep it simple. We need it before the league starts.',
+  },
+  {
+    label: 'E-commerce',
+    text: 'I want an online clothing store with product categories, shopping cart and order tracking. We might add online payments later. My budget is ₹50,000.',
+  },
+  {
+    label: 'Restaurant',
+    text: 'I own a restaurant and want customers to reserve tables online. Customers should not be required to create accounts. We need it by March 15.',
+  },
+  {
+    label: 'Portfolio',
+    text: 'We need a portfolio website with five pages. Our maximum budget is ₹25,000. It must be completed by January 20, 2027. We will provide all images and text.',
+  },
+  {
+    label: 'Appointment',
+    text: 'I need a clinic appointment booking system where patients can book appointments and doctors can manage their availability. Maybe add video consultations later.',
+  },
+] as const
+
+function originLabel(origin: string): string {
+  if (origin === 'human') return 'Human decision'
+  if (origin === 'system_rule') return 'System rule'
+  if (origin === 'ai_inferred') return 'AI interpretation'
+  return 'Client evidence'
+}
 
 function effectiveItem(item: Item, overrides: Record<string, HumanOverride>): Item {
   const ov = overrides[item.id]
@@ -85,6 +112,7 @@ function buildBrief(r: Review, items: Item[], checked: Record<string, boolean>):
   const questions = Array.from(
     new Set(
       [...items]
+        .filter((i) => !(i.status === 'Confirmed' && i.decision))
         .sort((a, b) => a.priority - b.priority)
         .map((i) => i.question)
         .filter(Boolean)
@@ -97,11 +125,18 @@ function buildBrief(r: Review, items: Item[], checked: Record<string, boolean>):
     '',
     'CONFIRMED DELIVERABLES',
     ...(deliverables.length
-      ? deliverables.map((i) => `[${checked[i.id] ? 'x' : ' '}] ${i.claim}${i.decision ? ` (Decision: ${i.decision})` : ''}`)
+      ? deliverables.map(
+          (i) =>
+            `[${checked[i.id] ? 'x' : ' '}] ${i.claim}${i.origin === 'human' ? ' [Human approved]' : ''}${
+              i.decision ? ` (Decision: ${i.decision})` : ''
+            }`
+        )
       : ['To be confirmed']),
     '',
     'EXPLICIT EXCLUSIONS',
-    ...(exclusions.length ? exclusions.map((i) => `• ${i.claim}`) : ['None stated']),
+    ...(exclusions.length
+      ? exclusions.map((i) => `• ${i.claim}${i.decision ? ` (${i.decision})` : ''}`)
+      : ['None stated']),
     '',
     'BUDGET & TIMELINE',
     `Budget: ${budgets.length ? budgets.map((b) => b.claim).join('; ') : 'To be confirmed'}`,
@@ -134,6 +169,7 @@ function App() {
   const [result, setResult] = useState<Review | null>(null)
   const [body, setBody] = useState('')
   const [dirty, setDirty] = useState(false)
+  const [briefStale, setBriefStale] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
@@ -141,8 +177,10 @@ function App() {
   const [highlightSpan, setHighlightSpan] = useState<[number, number] | null>(null)
   const [overrides, setOverrides] = useState<Record<string, HumanOverride>>({})
   const [checked, setChecked] = useState<Record<string, boolean>>({})
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [editingId, setEditingId] = useState<string | null>(null)
   const [decisionInput, setDecisionInput] = useState('')
+  const [decisionHint, setDecisionHint] = useState('')
   const [showAllQuestions, setShowAllQuestions] = useState(false)
   const [health, setHealth] = useState<HealthState>(null)
 
@@ -160,10 +198,13 @@ function App() {
     [result, overrides]
   )
 
-  // Rebuild brief automatically only if user hasn't manually edited textarea
   useEffect(() => {
-    if (result && !dirty) {
+    if (!result) return
+    if (!dirty) {
       setBody(buildBrief(result, effectiveItems, checked))
+      setBriefStale(false)
+    } else {
+      setBriefStale(true)
     }
   }, [result, effectiveItems, checked, dirty])
 
@@ -192,9 +233,12 @@ function App() {
       setResult(r)
       setOverrides({})
       setChecked({})
+      setCollapsed({})
       setHighlightSpan(null)
       setEditingId(null)
+      setDecisionHint('')
       setDirty(false)
+      setBriefStale(false)
       setBody(buildBrief(r, r.items, {}))
       requestAnimationFrame(() => document.getElementById('review')?.scrollIntoView({ behavior: 'smooth' }))
     } catch {
@@ -202,6 +246,23 @@ function App() {
     } finally {
       setBusy(false)
     }
+  }
+
+  function handleConfirm(item: Item) {
+    // Missing items require a meaningful human decision before being confirmed
+    if (item.status === 'Missing' && !item.decision?.trim()) {
+      setEditingId(item.id)
+      setDecisionInput('')
+      setDecisionHint('Add a client decision note before confirming a missing decision.')
+      setCollapsed((c) => ({ ...c, [item.id]: false }))
+      return
+    }
+    // Preserve existing polarity (never turn an exclusion into an included deliverable)
+    setOverrides((o) => ({
+      ...o,
+      [item.id]: { ...o[item.id], status: 'Confirmed', polarity: item.polarity },
+    }))
+    setDecisionHint('')
   }
 
   async function copyText(questionsOnly = false) {
@@ -235,15 +296,17 @@ function App() {
     setNotice(`Downloaded briefready-scope.${ext}`)
   }
 
+  // Convert Python Unicode code-point offsets safely using Array.from(text)
   function renderOriginalWithHighlight(text: string) {
     if (!highlightSpan) return text
+    const chars = Array.from(text)
     const [s, e] = highlightSpan
-    if (s < 0 || e > text.length || s >= e) return text
+    if (s < 0 || e > chars.length || s >= e) return text
     return (
       <>
-        {text.slice(0, s)}
-        <mark>{text.slice(s, e)}</mark>
-        {text.slice(e)}
+        {chars.slice(0, s).join('')}
+        <mark>{chars.slice(s, e).join('')}</mark>
+        {chars.slice(e).join('')}
       </>
     )
   }
@@ -252,6 +315,7 @@ function App() {
     return Array.from(
       new Set(
         [...effectiveItems]
+          .filter((i) => !(i.status === 'Confirmed' && i.decision))
           .sort((a, b) => a.priority - b.priority)
           .map((i) => i.question)
           .filter(Boolean)
@@ -292,14 +356,25 @@ function App() {
         <section className="intro">
           <small>01 / CLIENT INPUT</small>
           <h1>From request to brief.</h1>
-          <p>Check what’s agreed, separate unclear wording, and prepare evidence-backed questions for your client.</p>
+          <p>Separate confirmed scope, unclear wording, and missing decisions with verbatim evidence.</p>
           <article>
             <div>
               <label htmlFor="input">Client request</label>
               <div className="btn-row">
-                <button type="button" className="link" disabled={busy} onClick={() => { setInput(SAMPLE_TURF); setErrorMsg('') }}>
-                  Try turf example ↗
-                </button>
+                {EXAMPLES.map((ex) => (
+                  <button
+                    key={ex.label}
+                    type="button"
+                    className="link example-btn"
+                    disabled={busy}
+                    onClick={() => {
+                      setInput(ex.text)
+                      setErrorMsg('')
+                    }}
+                  >
+                    {ex.label === 'Football turf' ? 'Try turf example ↗' : ex.label}
+                  </button>
+                ))}
                 {input && (
                   <button
                     type="button"
@@ -357,6 +432,13 @@ function App() {
               </div>
             </div>
 
+            <nav className="mobile-jump" aria-label="Section quick navigation">
+              <a href="#evidence-list">Requirements</a>
+              {result.scope_preview && <a href="#scope-preview">Scope preview</a>}
+              <a href="#questions-card">Questions</a>
+              <a href="#brief-panel">Editable brief</a>
+            </nav>
+
             {result.mode.startsWith('Rule-based fallback') && (
               <div className="fallback-banner" role="status">
                 <span>Running in deterministic fallback mode ({result.mode}).</span>
@@ -371,7 +453,7 @@ function App() {
             {result.scope_preview && <Scope key={result.original} kind={result.scope_preview} />}
 
             <aside>
-              <section>
+              <section id="evidence-list">
                 <nav className="filter-bar" aria-label="Filter requirements by status">
                   {(['All', 'Confirmed', 'Unclear', 'Missing'] as const).map((tab) => (
                     <button
@@ -393,119 +475,160 @@ function App() {
                 )}
 
                 {visibleItems.map((i) => {
-                  const isHuman = i.origin === 'human'
+                  const isConflict = i.priority === 0
+                  const isCollapsed = !!collapsed[i.id]
                   return (
-                    <article key={i.id} className={`req-card status-${i.status}`}>
+                    <article key={i.id} className={`req-card status-${i.status}${isConflict ? ' card-conflict' : ''}`}>
                       <div className="card-top">
-                        <strong className={i.status}>{i.status}</strong>
-                        <small>
-                          {i.category} · {i.priority_label}
-                          {i.polarity === 'excluded' ? ' · Excluded' : ''}
-                          {i.priority === 0 ? ' · Conflict' : ''}
-                          {isHuman ? ' · Human reviewed' : ''}
-                        </small>
+                        <div className="btn-row">
+                          <strong className={i.status}>{i.status}</strong>
+                          <span className="origin-tag">{originLabel(i.origin)}</span>
+                          {i.polarity === 'excluded' && <span className="polarity-tag">Excluded</span>}
+                          {isConflict && <span className="conflict-tag">Conflict</span>}
+                        </div>
+                        <div className="btn-row">
+                          <small>
+                            {i.category} · {i.priority_label}
+                          </small>
+                          <button
+                            type="button"
+                            className="link collapse-btn"
+                            aria-expanded={!isCollapsed}
+                            onClick={() => setCollapsed((c) => ({ ...c, [i.id]: !c[i.id] }))}
+                          >
+                            {isCollapsed ? 'Expand' : 'Collapse'}
+                          </button>
+                        </div>
                       </div>
 
                       <p className="claim-title">{i.claim}</p>
 
-                      {i.quote && (
-                        <button
-                          type="button"
-                          className="quote-btn"
-                          onClick={() => setHighlightSpan([i.start ?? 0, i.end ?? 0])}
-                          title="Highlight quote in original request"
-                        >
-                          “{i.quote}” <small>[{i.start}..{i.end}]</small>
-                        </button>
-                      )}
+                      {!isCollapsed && (
+                        <>
+                          {i.quote && (
+                            <button
+                              type="button"
+                              className="quote-btn"
+                              onClick={() => setHighlightSpan([i.start ?? 0, i.end ?? 0])}
+                              title="Highlight quote in original request"
+                            >
+                              “{i.quote}” <small>[{i.start}..{i.end}]</small>
+                            </button>
+                          )}
 
-                      {i.reason && <p className="meta-note">{i.reason}</p>}
-                      {i.question && <p className="meta-question">Question: {i.question}</p>}
-                      {i.dependencies.length > 0 && (
-                        <p className="meta-note">Depends on: {i.dependencies.join(', ')}</p>
-                      )}
-                      {i.decision && (
-                        <p className="human-decision">Human decision: {i.decision}</p>
-                      )}
+                          {i.reason && <p className="meta-note">{i.reason}</p>}
+                          {i.question && <p className="meta-question">Question: {i.question}</p>}
+                          {i.dependencies.length > 0 && (
+                            <p className="meta-note">Depends on: {i.dependencies.join(', ')}</p>
+                          )}
+                          {i.decision && <p className="human-decision">Human decision: {i.decision}</p>}
 
-                      <div className="card-actions">
-                        <button
-                          type="button"
-                          className="secondary"
-                          onClick={() => setOverrides((o) => ({ ...o, [i.id]: { ...o[i.id], status: 'Confirmed', polarity: 'included' } }))}
-                        >
-                          Confirm
-                        </button>
-                        <button
-                          type="button"
-                          className="secondary"
-                          onClick={() => setOverrides((o) => ({ ...o, [i.id]: { ...o[i.id], status: 'Unclear' } }))}
-                        >
-                          Flag unclear
-                        </button>
-                        <button
-                          type="button"
-                          className="secondary"
-                          onClick={() => setOverrides((o) => ({ ...o, [i.id]: { ...o[i.id], status: 'Confirmed', polarity: 'excluded' } }))}
-                        >
-                          Exclude
-                        </button>
-                        <button
-                          type="button"
-                          className="secondary"
-                          onClick={() => {
-                            setEditingId(editingId === i.id ? null : i.id)
-                            setDecisionInput(i.decision || '')
-                          }}
-                        >
-                          {editingId === i.id ? 'Close note' : 'Add decision'}
-                        </button>
-                        {overrides[i.id] && (
-                          <button
-                            type="button"
-                            className="link"
-                            onClick={() =>
-                              setOverrides((o) => {
-                                const next = { ...o }
-                                delete next[i.id]
-                                return next
-                              })
-                            }
-                          >
-                            Reset
-                          </button>
-                        )}
-                      </div>
+                          <div className="card-actions">
+                            <button type="button" className="secondary" onClick={() => handleConfirm(i)}>
+                              Confirm
+                            </button>
+                            <button
+                              type="button"
+                              className="secondary"
+                              onClick={() =>
+                                setOverrides((o) => ({
+                                  ...o,
+                                  [i.id]: { ...o[i.id], status: 'Confirmed', polarity: 'included' },
+                                }))
+                              }
+                            >
+                              Include
+                            </button>
+                            <button
+                              type="button"
+                              className="secondary"
+                              onClick={() =>
+                                setOverrides((o) => ({
+                                  ...o,
+                                  [i.id]: { ...o[i.id], status: 'Confirmed', polarity: 'excluded' },
+                                }))
+                              }
+                            >
+                              Exclude
+                            </button>
+                            <button
+                              type="button"
+                              className="secondary"
+                              onClick={() =>
+                                setOverrides((o) => ({ ...o, [i.id]: { ...o[i.id], status: 'Unclear' } }))
+                              }
+                            >
+                              Flag unclear
+                            </button>
+                            <button
+                              type="button"
+                              className="secondary"
+                              onClick={() => {
+                                setEditingId(editingId === i.id ? null : i.id)
+                                setDecisionInput(i.decision || '')
+                                setDecisionHint('')
+                              }}
+                            >
+                              {editingId === i.id ? 'Close note' : 'Add decision'}
+                            </button>
+                            {overrides[i.id] && (
+                              <button
+                                type="button"
+                                className="link"
+                                onClick={() =>
+                                  setOverrides((o) => {
+                                    const next = { ...o }
+                                    delete next[i.id]
+                                    return next
+                                  })
+                                }
+                              >
+                                Reset
+                              </button>
+                            )}
+                          </div>
 
-                      {editingId === i.id && (
-                        <div className="decision-box">
-                          <input
-                            type="text"
-                            aria-label={`Decision note for ${i.claim}`}
-                            value={decisionInput}
-                            onChange={(e) => setDecisionInput(e.target.value)}
-                            placeholder="Record client decision or clarification..."
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOverrides((o) => ({
-                                ...o,
-                                [i.id]: { ...o[i.id], decision: decisionInput.trim() || undefined },
-                              }))
-                              setEditingId(null)
-                            }}
-                          >
-                            Save
-                          </button>
-                        </div>
+                          {editingId === i.id && (
+                            <div className="decision-box">
+                              {decisionHint && <p className="meta-question">{decisionHint}</p>}
+                              <div className="btn-row" style={{ width: '100%' }}>
+                                <input
+                                  type="text"
+                                  aria-label={`Decision note for ${i.claim}`}
+                                  value={decisionInput}
+                                  onChange={(e) => setDecisionInput(e.target.value)}
+                                  placeholder="Record client decision or clarification..."
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const note = decisionInput.trim()
+                                    if (!note) return
+                                    setOverrides((o) => ({
+                                      ...o,
+                                      [i.id]: {
+                                        ...o[i.id],
+                                        decision: note,
+                                        status: i.status === 'Missing' ? 'Confirmed' : o[i.id]?.status,
+                                      },
+                                    }))
+                                    setEditingId(null)
+                                    setDecisionHint('')
+                                  }}
+                                >
+                                  Save
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </>
                       )}
                     </article>
                   )
                 })}
 
                 {allQuestions.length > 0 && (
-                  <article>
+                  <article id="questions-card">
                     <div className="card-top">
                       <strong>Prioritized Questions · {allQuestions.length}</strong>
                       <button type="button" className="link" onClick={() => copyText(true)}>
@@ -526,7 +649,7 @@ function App() {
                 )}
               </section>
 
-              <article>
+              <article id="brief-panel" className="sticky-brief">
                 <div>
                   <label htmlFor="draft">Editable brief</label>
                   <div className="btn-row">
@@ -541,6 +664,25 @@ function App() {
                     </button>
                   </div>
                 </div>
+
+                {dirty && briefStale && (
+                  <div className="sync-banner" role="status">
+                    <span>Cards or checklist updated while brief has manual edits.</span>
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => {
+                        if (confirm('Reconcile brief from updated cards? Manual edits to generated sections will be replaced.')) {
+                          setDirty(false)
+                          setBriefStale(false)
+                          setBody(buildBrief(result, effectiveItems, checked))
+                        }
+                      }}
+                    >
+                      Reconcile brief
+                    </button>
+                  </div>
+                )}
 
                 {deliverablesForChecklist.length > 0 && (
                   <div className="checklist-interactive" aria-label="Interactive deliverables checklist">
@@ -575,11 +717,14 @@ function App() {
                       type="button"
                       className="link"
                       onClick={() => {
-                        setDirty(false)
-                        if (result) setBody(buildBrief(result, effectiveItems, checked))
+                        if (confirm('Reset manual edits and rebuild brief from cards?')) {
+                          setDirty(false)
+                          setBriefStale(false)
+                          setBody(buildBrief(result, effectiveItems, checked))
+                        }
                       }}
                     >
-                      Sync brief from cards
+                      Reset brief edits
                     </button>
                   )}
                 </div>
