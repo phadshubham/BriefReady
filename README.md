@@ -249,13 +249,13 @@ BriefReady runs locally via `python start.py`. Because `qwen2.5:3b` requires ~2.
 - Long multi-clause requests on CPU-only hardware can occasionally exceed the `25s` timeout and fall back to deterministic extraction.
 - Very informal slang or non-English phrasing may require human review or recovery.
 - `qwen2.5:3b` can occasionally assign a broad category (`Content` instead of `Feature`) to general capabilities.
-- Edits live in browser memory and clear on page refresh (persistence is reserved for Round 3).
+- Edits live in browser memory and clear on page refresh (persistent storage is not implemented in Round 2).
 
 ## 20. Round 3 Roadmap
 
-1. **Intelligent Client Reply Reconciliation:** Paste client replies to match answers against unresolved items, detect new conflicts, and propose approved updates.
-2. **Linked Multi-Screen Requirement Editing:** Automatically propagate requirement edits across dependent questions, previews, deliverables, and brief sections.
-3. **Versioned Scope Comparison & Rollback:** Save scope snapshots (e.g., via local SQLite), diff dependency changes, and restore earlier versions.
+1. **Client Reply Matching:** Match client replies to outstanding clarification questions, identify resolved and unresolved decisions, and flag conflicting new information for human review.
+2. **Testable Acceptance Criteria:** Turn confirmed requirements into specific, measurable acceptance checks that a client and developer can review before implementation, while leaving unresolved decisions explicitly open.
+3. **Scope-Change Impact Report:** Compare a proposed scope change against the existing brief to identify affected requirements, deliverables, dependencies, and clarification questions, with changes presented for review before approval.
 
 ## 21. Team InnovateX
 
